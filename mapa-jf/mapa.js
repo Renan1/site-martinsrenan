@@ -102,7 +102,8 @@ function estilo(){
  const casas=jogo?['interpolate',['linear'],['zoom'],12.5,.25,14,.8,16,1]:1;
  return{version:8,glyphs:'https://tiles.openfreemap.org/fonts/{fontstack}/{range}.pbf',
   sources:{m:{type:'vector',url:'https://tiles.openfreemap.org/planet'},
-   relevo:{type:'raster-dem',tiles:['https://s3.amazonaws.com/elevation-tiles-prod/terrarium/{z}/{x}/{y}.png'],tileSize:256,maxzoom:13,encoding:'terrarium',attribution:'Relevo: Mapzen/AWS Terrain Tiles'},
+   // zoom 11: só os morros. Mais detalhe que isso traz ruído dos prédios e deforma a foto de perto
+   relevo:{type:'raster-dem',tiles:['https://s3.amazonaws.com/elevation-tiles-prod/terrarium/{z}/{x}/{y}.png'],tileSize:256,maxzoom:11,encoding:'terrarium',attribution:'Relevo: Mapzen/AWS Terrain Tiles'},
    sombra:{type:'raster-dem',tiles:['https://s3.amazonaws.com/elevation-tiles-prod/terrarium/{z}/{x}/{y}.png'],tileSize:256,maxzoom:13,encoding:'terrarium'},
    ...(jogo&&{sat:hd?{type:'raster',tiles:[`https://ibasemaps-api.arcgis.com/arcgis/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}?token=${CHAVE_FOTO}`],tileSize:256,maxzoom:19,attribution:'Powered by <a href="https://www.esri.com" target="_blank" rel="noopener">Esri</a> | Esri, Maxar, Earthstar Geographics'}
     :{type:'raster',tiles:['https://tiles.maps.eox.at/wmts/1.0.0/s2cloudless-2024_3857/default/g/{z}/{y}/{x}.jpg'],tileSize:256,maxzoom:14,attribution:ATRIB_SAT}})},
@@ -116,7 +117,7 @@ function estilo(){
   {id:'mato',type:'fill',source:'m','source-layer':'landcover',filter:cl('wood','grass','wetland'),paint:{'fill-color':c.mato,'fill-opacity':perto(jogo?.92:1)}},
   {id:'urb',type:'fill',source:'m','source-layer':'landuse',filter:cl('residential','commercial','industrial','retail'),paint:{'fill-color':c.urb,'fill-opacity':perto(jogo?.9:1)}},
   {id:'parq',type:'fill',source:'m','source-layer':'park',paint:{'fill-color':c.parq,'fill-opacity':perto(jogo?.92:.6)}},
-  {id:'relevo',type:'hillshade',source:'sombra',paint:{'hillshade-shadow-color':c.sombra,'hillshade-highlight-color':c.luz,'hillshade-accent-color':c.sombra,'hillshade-exaggeration':jogo?.45:.5,'hillshade-illumination-direction':300}},
+  {id:'relevo',type:'hillshade',source:'sombra',paint:{'hillshade-shadow-color':c.sombra,'hillshade-highlight-color':c.luz,'hillshade-accent-color':c.sombra,'hillshade-exaggeration':['interpolate',['linear'],['zoom'],13.5,jogo?(hd?.25:.45):.5,15.5,0],'hillshade-illumination-direction':300}},
   {id:'agua',type:'fill',source:'m','source-layer':'water',paint:{'fill-color':c.agua,'fill-opacity':jogo?.82:1}},
   {id:'rio',type:'line',source:'m','source-layer':'waterway',paint:{'line-color':c.agua,'line-width':larg(1,3,8)}},
   ...(brilho?[via('gb',G,c.gde,larg(7,20,60),0,{'line-blur':larg(6,16,45),'line-opacity':.45})]:[]),
@@ -128,7 +129,7 @@ function estilo(){
   txt('truas','transportation_name',['!=',['get','class'],'path'],['interpolate',['linear'],['zoom'],13,10,18,15],14,{'symbol-placement':'line'}),
   txt('trio','waterway',['has','name'],12,12,{'symbol-placement':'line'}),
   txt('tbairro','place',cl('suburb','neighbourhood','quarter','village','hamlet'),['interpolate',['linear'],['zoom'],11,11,15,16],11,{'text-transform':'uppercase','text-letter-spacing':.08,'text-max-width':8},brilho?'#ff9ec4':c.txt),
-  txt('tcid','place',cl('city','town'),['interpolate',['linear'],['zoom'],8,14,13,24],6,{'text-transform':'uppercase','text-letter-spacing':.12})
+  {...txt('tcid','place',cl('city','town'),['interpolate',['linear'],['zoom'],8,14,13,24],6,{'text-transform':'uppercase','text-letter-spacing':.12}),maxzoom:13.5}
  ]};
 }
 
