@@ -267,7 +267,7 @@ function abrir(p,zoom){
  d.append(el('textarea',{rows:2,placeholder:'Sua anotação',ariaLabel:'Anotação',value:notas[p.id]||'',oninput:e=>{e.target.value?notas[p.id]=e.target.value:delete notas[p.id];gravar('notas',notas)}}));
  const vis=el('button',{textContent:visitados.has(p.id)?'Visitado':'Marcar visitado',onclick:()=>{visitados.has(p.id)?visitados.delete(p.id):visitados.add(p.id);gravar('visitados',[...visitados]);const on=visitados.has(p.id);vis.setAttribute('aria-pressed',on);vis.textContent=on?'Visitado':'Marcar visitado';listar();pintar()}});
  vis.setAttribute('aria-pressed',visitados.has(p.id));
- const bt=el('div',{className:'bt'},el('a',{href:`https://www.google.com/maps/dir/?api=1&destination=${p.y},${p.x}`,target:'_blank',rel:'noopener',textContent:'Rota no Google'}),vis);
+ const bt=el('div',{className:'bt'},el('a',{href:`https://www.google.com/maps/dir/?api=1&destination=${p.y},${p.x}`,target:'_blank',rel:'noopener',textContent:'Como chegar (Google)'}),el('a',{href:`https://waze.com/ul?ll=${p.y},${p.x}&navigate=yes`,target:'_blank',rel:'noopener',textContent:'Como chegar (Waze)'}),vis);
  if(p.meu)bt.append(el('button',{textContent:'Editar',onclick:()=>formulario(p)}),el('button',{textContent:'Apagar',onclick:()=>{meus=meus.filter(m=>m.id!=p.id);gravar('meus',meus);popup.remove();listar();pintar()}}));
  d.append(bt);
  if(p.meu)d.append(el('p',{textContent:'Salvo só neste aparelho'}));
