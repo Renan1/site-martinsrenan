@@ -37,6 +37,7 @@ h2 button{min-height:32px;font-size:13px;color:var(--dim);background:none;paddin
 .cadastrando #acoes,.cadastrando #abrir,.cadastrando #bairro{display:none}
 .pop a.osm{display:inline;background:none;color:var(--ac);font-weight:400;text-decoration:underline;padding:0}
 .assina{display:flex;align-items:center;justify-content:center;gap:8px;color:var(--dim);font-size:13px;text-decoration:none;padding:0 0 12px}
+#acoes{display:grid;grid-template-columns:1fr 1fr}#perto,#marcar{grid-column:span 2}
 #aviso{position:fixed;left:50%;top:14px;transform:translateX(-50%);z-index:9;background:var(--ink);color:#1c1530;padding:10px 16px;border-radius:10px;font-weight:600;max-width:90vw}
 #aviso:empty{display:none}
 .maplibregl-popup{z-index:4}

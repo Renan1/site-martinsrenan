@@ -72,7 +72,10 @@ const CORES_OK=['jogo','dia','noite'];
 let ligadas=new Set(ler('ligadas',['atm','bank','fuel','farm','mir','meu']));
 let visitados=new Set(ler('visitados',[])), notas=ler('notas',{}), meus=ler('meus',[]);
 let ocultar=ler('ocultar',false), visual=ler('visual','jogo'),tresD=ler('3d',true), locais=[], eu=null, popup=null, rascunho=null;
-if(!CORES_OK.includes(visual))visual='jogo';
+// foto = satélite ligado ou desligado (como o 3D); visual = dia ou noite
+let foto=ler('foto',null);
+if(foto===null)foto=true;
+if(visual!='dia'&&visual!='noite')visual='dia';
 let tAviso; const avisar=(m,s=4)=>{clearTimeout(tAviso);$('aviso').textContent=m;if(s)tAviso=setTimeout(()=>$('aviso').textContent='',s*1000)};
 const estado=m=>$('estado').textContent=m;
 
@@ -84,8 +87,10 @@ const CORES={
  dia:{chao:'#f3e6c8',mato:'#b9d79a',parq:'#93cc83',agua:'#3cc0cf',urb:'#eddcb9',pred:'#e2cda4',rua:'#ffffff',med:'#ffe09a',gde:'#ff9d6b',borda:'#c9b084',txt:'#40304f',halo:'#fff8e8',trilho:'#94856f',sombra:'#6b4a5e',luz:'#fffbe8',ceu:'#7fd3e6',hor:'#fdebc8'},
  noite:{chao:'#1d1533',mato:'#1f3a3c',parq:'#25524a',agua:'#0e6f9c',urb:'#281e45',pred:'#7d62c4',rua:'#5d4c84',med:'#b06fd0',gde:'#ff5d9e',borda:'#120b24',txt:'#fff1e6',halo:'#120b24',trilho:'#7a6a9a',sombra:'#07030f',luz:'#8a6fc0',ceu:'#2a1450',hor:'#ff5d9e'}};
 const ATRIB_SAT='<a href="https://cloudless.eox.at" target="_blank" rel="noopener">EOxCloudless</a> by EOX IT Services GmbH (Contains modified Copernicus Sentinel data 2024)';
+CORES.fotonoite={...CORES.jogo,rua:'#9d8cc4',med:'#b06fd0',gde:'#ff5d9e',pred:'#7d62c4',agua:'#0e6f9c',sombra:'#07030f',luz:'#8a6fc0',ceu:'#2a1450',hor:'#ff5d9e',halo:'#120b24'};
+const paleta=()=>foto?(visual=='noite'?CORES.fotonoite:CORES.jogo):CORES[visual];
 function estilo(){
- const c=CORES[visual],jogo=visual=='jogo',brilho=visual=='noite';
+ const c=paleta(),jogo=foto,brilho=visual=='noite';
  const larg=(a,b,d)=>['interpolate',['exponential',1.5],['zoom'],10,a,14,b,18,d];
  const cl=(...x)=>['match',['get','class'],x,true,false];
  const via=(id,f,cor,l,min=0,mais={})=>({id,type:'line',source:'m','source-layer':'transportation',minzoom:min,filter:f,layout:{'line-cap':'round','line-join':'round'},paint:{'line-color':cor,'line-width':l,...mais}});
@@ -106,7 +111,7 @@ function estilo(){
   light:{anchor:'map',color:c.luz,intensity:.45,position:[1.3,300,40]},
   layers:[
   {id:'chao',type:'background',paint:{'background-color':c.chao}},
-  ...(jogo?[{id:'sat',type:'raster',source:'sat',paint:{'raster-saturation':.35,'raster-contrast':.18,'raster-brightness-min':.06,'raster-hue-rotate':-6}}]:[]),
+  ...(jogo?[{id:'sat',type:'raster',source:'sat',paint:brilho?{'raster-saturation':-.35,'raster-contrast':.25,'raster-brightness-max':.42,'raster-hue-rotate':40}:{'raster-saturation':.35,'raster-contrast':.18,'raster-brightness-min':.06,'raster-hue-rotate':-6}}]:[]),
   {id:'mato',type:'fill',source:'m','source-layer':'landcover',filter:cl('wood','grass','wetland'),paint:{'fill-color':c.mato,'fill-opacity':perto(jogo?.6:1)}},
   {id:'urb',type:'fill',source:'m','source-layer':'landuse',filter:cl('residential','commercial','industrial','retail'),paint:{'fill-color':c.urb,'fill-opacity':perto(jogo?.45:1)}},
   {id:'parq',type:'fill',source:'m','source-layer':'park',paint:{'fill-color':c.parq,'fill-opacity':perto(.6)}},
@@ -153,7 +158,7 @@ function camadas(){
  map.addLayer({id:'pts',type:'symbol',source:'pts',layout:{'icon-image':['concat',['get','cat'],['get','v']],'icon-allow-overlap':true,
   'icon-size':['interpolate',['linear'],['zoom'],11,.5,14,.85,17,1.15],
   'text-field':['step',['zoom'],'',15.5,['get','nome']],'text-font':['Noto Sans Bold'],'text-size':12,'text-offset':[0,1.5],'text-anchor':'top','text-optional':true,'text-max-width':9},
-  paint:{'text-color':CORES[visual].txt,'text-halo-color':CORES[visual].halo,'text-halo-width':1.6}});
+  paint:{'text-color':paleta().txt,'text-halo-color':paleta().halo,'text-halo-width':1.6}});
  pintar();
 }
 map.on('style.load',camadas);
@@ -313,10 +318,11 @@ $('perto').onclick=()=>{
  navigator.geolocation.getCurrentPosition(g=>{eu=[g.coords.longitude,g.coords.latitude];achar()},()=>avisar('Sem acesso à localização. Libere no navegador e abra a página por https.',7),{enableHighAccuracy:true,timeout:15000});
 };
 $('marcar').onclick=()=>formulario();
-const botoes=()=>{for(const b of document.querySelectorAll('[data-visual]'))b.setAttribute('aria-pressed',b.dataset.visual==visual);$('tresd').setAttribute('aria-pressed',tresD)};botoes();
+const botoes=()=>{for(const b of document.querySelectorAll('[data-visual]'))b.setAttribute('aria-pressed',b.dataset.visual==visual);$('tresd').setAttribute('aria-pressed',tresD);$('foto').setAttribute('aria-pressed',foto)};botoes();
 // Troca só o que mudou: refazer o estilo inteiro com relevo ligado deixava a tela vazia de perto
 const redesenhar=()=>{botoes();if(semMapa)return;map.setStyle(estilo());if(map.isStyleLoaded()||map.getLayer('chao'))camadas()};
 for(const b of document.querySelectorAll('[data-visual]'))b.onclick=()=>{visual=b.dataset.visual;gravar('visual',visual);redesenhar()};
+$('foto').onclick=()=>{foto=!foto;gravar('foto',foto);redesenhar()};
 $('tresd').onclick=()=>{tresD=!tresD;gravar('3d',tresD);botoes();if(semMapa)return;map.easeTo({pitch:tresD?50:0,bearing:tresD?-18:0})};
 // Nome do bairro no canto, como na chegada a uma região do jogo
 map.on('idle',()=>{

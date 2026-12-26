@@ -6,13 +6,13 @@
 <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; worker-src 'self'; style-src 'self'; img-src 'self' data: blob:; font-src 'self'; connect-src 'self' https://tiles.openfreemap.org https://s3.amazonaws.com https://tiles.maps.eox.at https://overpass-api.de https://overpass.private.coffee; object-src 'none'; base-uri 'none'; form-action 'none'">
 <meta name="robots" content="noindex">
 <meta name="description" content="Mapa interativo de Juiz de Fora com caixas eletrônicos, postos, farmácias e outros locais.">
-<link rel="icon" href="../assets/img/favicon.svg">
-<link rel="apple-touch-icon" href="../assets/img/apple-touch-icon.png">
-<link rel="manifest" href="../manifest.webmanifest">
+<link rel="icon" href="favicon.svg?v=1" type="image/svg+xml">
+<link rel="apple-touch-icon" href="icone.png?v=1">
+<meta name="apple-mobile-web-app-title" content="Mapa JF">
 <meta name="theme-color" content="#1c1530">
 <title>Mapa de Juiz de Fora</title>
 <link rel="stylesheet" href="lib/maplibre-gl.css">
-<link rel="stylesheet" href="mapa.css?v=5">
+<link rel="stylesheet" href="mapa.css?v=6">
 </head>
 <body>
 <div id="map"></div>
@@ -24,7 +24,7 @@
   <input id="busca" type="search" placeholder="Buscar nome, rua ou banco" aria-label="Buscar">
   <div class="linha"><button id="todos">Mostrar tudo</button><button id="nenhum">Esconder tudo</button><button id="ocultar" aria-pressed="false">Ocultar visitados</button></div>
  </header>
- <div class="linha visuais" role="group" aria-label="Visual do mapa"><button data-visual="jogo">Satélite</button><button data-visual="dia">Dia</button><button data-visual="noite">Noite</button></div>
+ <div class="linha visuais" role="group" aria-label="Visual do mapa"><button data-visual="dia">Dia</button><button data-visual="noite">Noite</button></div>
  <div id="lista"></div>
  <div class="linha pe rodape"><button id="atualizar">Atualizar dados</button><button id="exportar">Salvar backup</button><button id="importar">Abrir backup</button><button id="publicar">Gerar arquivo para publicar</button></div>
  <a class="assina" href="../"><img src="../assets/img/logo/marca-escuro.svg" alt="" height="16"> © 2026 Renan Martins</a>
@@ -34,6 +34,7 @@
 <div id="acoes">
  <button id="perto">Mais próximo</button>
  <button id="marcar">Adicionar local</button>
+ <button id="foto" aria-pressed="true">Satélite</button>
  <button id="tresd" aria-pressed="true">3D</button>
 </div>
 <p id="bairro" aria-live="off"></p>
@@ -49,7 +50,7 @@
 </form>
 <div id="aviso" role="status"></div>
 <script src="lib/maplibre-gl-csp.js"></script>
-<script src="dados.js?v=5"></script>
-<script src="mapa.js?v=5"></script>
+<script src="dados.js?v=6"></script>
+<script src="mapa.js?v=6"></script>
 </body>
 </html>
