@@ -172,7 +172,10 @@ map.on('load',()=>{const a=document.querySelector('.maplibregl-ctrl-attrib');a?.
 // Três fontes: OpenStreetMap, locais-extras.json (publicado no site) e os cadastrados neste aparelho
 let extras=[];
 const meusLocais=()=>meus.map(m=>({...m,cat:CAT[m.cat]?m.cat:'meu',meu:1}));
-const todosLocais=()=>{const ids=new Set(meus.map(m=>m.id));return[...locais,...extras.filter(p=>!ids.has(p.id)),...meusLocais()]};
+const todosLocais=()=>{const ids=new Set(meus.map(m=>m.id));const e=extras.filter(p=>!ids.has(p.id));return[...locais.filter(p=>!repetido(p,e)),...e,...meusLocais()]};
+// Some o ponto do OSM quando a lista publicada traz o mesmo banco a poucos metros
+const marca=n=>(/24\s?horas|brasil|caixa econ|^caixa|ita[uú]|bradesco|santander|sicoob/i.exec(n)||[''])[0].toLowerCase().replace(/^caixa.*/,'caixa');
+const repetido=(p,e)=>(p.cat=='atm'||p.cat=='bank')&&marca(p.nome)&&e.some(q=>q.cat==p.cat&&marca(q.nome)==marca(p.nome)&&Math.hypot((q.x-p.x)*103000,(q.y-p.y)*111000)<60);
 const limpar=p=>{const t=(k,n)=>typeof p[k]=='string'&&p[k].trim()?{[k]:p[k].trim().slice(0,n)}:{};
  return p&&typeof p.id=='string'&&Number.isFinite(p.x)&&Number.isFinite(p.y)&&Math.abs(p.y)<=90&&Math.abs(p.x)<=180&&typeof p.nome=='string'?{id:p.id,x:p.x,y:p.y,nome:p.nome.slice(0,80),cat:CAT[p.cat]?p.cat:'meu',...t('rua',120),...t('h',80),...t('tel',40)}:null};
 fetch('locais-extras.json',{cache:'no-cache'}).then(r=>r.ok?r.json():{}).then(j=>{extras=(j.locais||[]).map(limpar).filter(Boolean);listar();pintar()}).catch(()=>{});
