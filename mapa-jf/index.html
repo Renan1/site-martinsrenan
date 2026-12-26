@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; worker-src 'self'; style-src 'self'; img-src 'self' data: blob:; font-src 'self'; connect-src 'self' https://tiles.openfreemap.org https://s3.amazonaws.com https://tiles.maps.eox.at https://overpass-api.de https://overpass.private.coffee https://ibasemaps-api.arcgis.com; object-src 'none'; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; worker-src 'self'; style-src 'self'; img-src 'self' data: blob:; font-src 'self'; connect-src 'self' https://tiles.openfreemap.org https://s3.amazonaws.com https://tiles.maps.eox.at https://overpass-api.de https://overpass.private.coffee https://routing.openstreetmap.de https://ibasemaps-api.arcgis.com; object-src 'none'; base-uri 'none'; form-action 'none'">
 <meta name="robots" content="noindex">
 <meta name="description" content="Mapa interativo de Juiz de Fora com caixas eletrônicos, postos, farmácias e outros locais.">
 <link rel="icon" href="favicon.svg?v=3" type="image/svg+xml">
@@ -12,7 +12,7 @@
 <meta name="theme-color" content="#1c1530">
 <title>Mapa de Juiz de Fora</title>
 <link rel="stylesheet" href="lib/maplibre-gl.css">
-<link rel="stylesheet" href="mapa.css?v=10">
+<link rel="stylesheet" href="mapa.css?v=11">
 </head>
 <body>
 <div id="map"></div>
@@ -48,9 +48,10 @@
  <div class="par"><label>Horário (opcional)<input id="f-h" maxlength="80"></label><label>Telefone (opcional)<input id="f-tel" type="tel" maxlength="40"></label></div>
  <div class="par"><button type="button" id="f-cancelar">Cancelar</button><button class="ok">Salvar local</button></div>
 </form>
+<div id="rotabar" hidden></div>
 <div id="aviso" role="status"></div>
 <script src="lib/maplibre-gl-csp.js"></script>
-<script src="dados.js?v=10"></script>
-<script src="mapa.js?v=10"></script>
+<script src="dados.js?v=11"></script>
+<script src="mapa.js?v=11"></script>
 </body>
 </html>

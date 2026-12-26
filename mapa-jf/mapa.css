@@ -40,6 +40,13 @@ h2 button{min-height:32px;font-size:13px;color:var(--dim);background:none;paddin
 #acoes{display:grid;grid-template-columns:1fr 1fr}#perto,#marcar{grid-column:span 2}
 #aviso{position:fixed;left:50%;top:14px;transform:translateX(-50%);z-index:9;background:var(--ink);color:#1c1530;padding:10px 16px;border-radius:10px;font-weight:600;max-width:90vw}
 #aviso:empty{display:none}
+#rotabar{position:fixed;left:50%;top:70px;transform:translateX(-50%);z-index:8;background:var(--bg);color:var(--ink);border-radius:14px;padding:10px 12px;width:min(330px,calc(100vw - 80px));box-shadow:0 6px 24px #0008;font:14px/1.3 system-ui,sans-serif}
+#rotabar[hidden]{display:none}
+#rotabar p{margin:0 0 8px}#rotabar small{display:block;margin-top:6px;opacity:.75;font-size:11px}
+#rotabar div{display:grid;grid-template-columns:1fr 1fr 1fr;gap:6px}
+#rotabar button{min-height:40px;border:0;border-radius:10px;background:var(--bg2);color:var(--ink);font-weight:700}
+#rotabar button[aria-pressed=true]{background:var(--ac);color:#2a0615}
+.pop .bt .tracar{grid-column:1/-1;background:var(--ac);color:#2a0615}
 .maplibregl-popup{z-index:4}
 .maplibregl-popup-content{background:var(--bg);color:var(--ink);border-radius:14px;padding:16px;font:15px/1.4 system-ui,sans-serif;width:270px;box-shadow:0 6px 24px #0008}
 .maplibregl-popup-anchor-bottom .maplibregl-popup-tip{border-top-color:var(--bg)}

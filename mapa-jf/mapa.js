@@ -157,6 +157,11 @@ function pino(c,visto){
 function camadas(){
  if(map.getSource('pts'))return;
  for(const c of CATS)for(const w of[0,1])if(!map.hasImage(c.id+w))map.addImage(c.id+w,pino(c,w),{pixelRatio:2});
+ map.addSource('rota',{type:'geojson',data:geoRota()});
+ const reto={'line-cap':'round','line-join':'round'},linha=['==',['geometry-type'],'LineString'];
+ map.addLayer({id:'rota-borda',type:'line',source:'rota',filter:linha,layout:reto,paint:{'line-color':'#160d24','line-width':10}});
+ map.addLayer({id:'rota-linha',type:'line',source:'rota',filter:linha,layout:reto,paint:{'line-color':'#ff5c9d','line-width':6}});
+ map.addLayer({id:'rota-eu',type:'circle',source:'rota',filter:['==',['geometry-type'],'Point'],paint:{'circle-radius':8,'circle-color':'#3db7ff','circle-stroke-color':'#fff','circle-stroke-width':3}});
  map.addSource('pts',{type:'geojson',data:{type:'FeatureCollection',features:[]}});
  map.addLayer({id:'pts',type:'symbol',source:'pts',layout:{'icon-image':['concat',['get','cat'],['get','v']],'icon-allow-overlap':true,
   'icon-size':['interpolate',['linear'],['zoom'],11,.5,14,.85,17,1.15],
@@ -165,6 +170,29 @@ function camadas(){
  pintar();
 }
 map.on('style.load',camadas);
+// ---------- Rota no mapa (OSRM do FOSSGIS: sem chave, uso leve, sem trânsito) ----------
+let rota=null,vigia=null,pedido=0;
+function geoRota(){const f=[];if(rota?.linha)f.push({type:'Feature',geometry:rota.linha,properties:{}});if(rota&&eu)f.push({type:'Feature',geometry:{type:'Point',coordinates:eu},properties:{}});return{type:'FeatureCollection',features:f}}
+const pintarRota=()=>map.getSource('rota')?.setData(geoRota());
+function fecharRota(){pedido++;rota=null;if(vigia!=null)navigator.geolocation.clearWatch(vigia);vigia=null;$('rotabar').hidden=true;pintarRota()}
+function barra(texto){const b=$('rotabar'),bt=(t,m)=>{const x=el('button',{textContent:t,onclick:()=>tracar(rota.p,m)});x.setAttribute('aria-pressed',rota.modo==m);return x};
+ b.replaceChildren(el('p',{textContent:texto}),el('div',{},bt('Carro','car'),bt('A pé','foot'),el('button',{textContent:'Fechar',onclick:fecharRota})),el('small',{textContent:'Rota: OSRM/FOSSGIS · © OpenStreetMap · sem trânsito'}));b.hidden=false}
+function tracar(p,modo='car'){
+ if(!navigator.geolocation)return avisar('Este navegador não informa a localização.');
+ const n=++pedido;popup?.remove();rota={p,modo};pintarRota();barra('Buscando sua localização…');
+ const seguir=async()=>{barra('Traçando a rota…');
+  try{const r=await fetch(`https://routing.openstreetmap.de/routed-${modo}/route/v1/driving/${eu[0]},${eu[1]};${p.x},${p.y}?overview=full&geometries=geojson`,{signal:AbortSignal.timeout(12000)});
+   const t=(await r.json()).routes?.[0];if(n!=pedido)return;if(!t)throw 0;
+   rota.linha=t.geometry;pintarRota();barra(`${p.nome}: ${metros(t.distance)} · cerca de ${Math.max(1,Math.round(t.duration/60))} min`);
+   const c=t.geometry.coordinates,lim=c.reduce((b,q)=>b.extend(q),new maplibregl.LngLatBounds(c[0],c[0]));
+   map.fitBounds(lim,{padding:{top:190,bottom:150,left:50,right:60},maxZoom:17,pitch:0,bearing:0});
+   if(vigia==null)vigia=navigator.geolocation.watchPosition(g=>{eu=[g.coords.longitude,g.coords.latitude];pintarRota()},()=>{},{enableHighAccuracy:true});
+  }catch{if(n==pedido)barra('Não consegui traçar a rota agora. Use o Waze ou o Google no balão do local.')}
+ };
+ // Trocar entre carro e a pé com a posição já acompanhada não pede o GPS de novo
+ if(vigia!=null&&eu)return seguir();
+ navigator.geolocation.getCurrentPosition(g=>{if(n!=pedido)return;eu=[g.coords.longitude,g.coords.latitude];seguir()},()=>{if(n!=pedido)return;fecharRota();avisar('Sem acesso à localização. Libere no navegador para traçar a rota.',7)},{enableHighAccuracy:true,timeout:15000});
+}
 // créditos começam recolhidos no botão "i"
 map.on('load',()=>{const a=document.querySelector('.maplibregl-ctrl-attrib');a?.classList.remove('maplibregl-compact-show');a?.removeAttribute('open')});
 
@@ -267,7 +295,7 @@ function abrir(p,zoom){
  d.append(el('textarea',{rows:2,placeholder:'Sua anotação',ariaLabel:'Anotação',value:notas[p.id]||'',oninput:e=>{e.target.value?notas[p.id]=e.target.value:delete notas[p.id];gravar('notas',notas)}}));
  const vis=el('button',{textContent:visitados.has(p.id)?'Visitado':'Marcar visitado',onclick:()=>{visitados.has(p.id)?visitados.delete(p.id):visitados.add(p.id);gravar('visitados',[...visitados]);const on=visitados.has(p.id);vis.setAttribute('aria-pressed',on);vis.textContent=on?'Visitado':'Marcar visitado';listar();pintar()}});
  vis.setAttribute('aria-pressed',visitados.has(p.id));
- const bt=el('div',{className:'bt'},el('a',{href:`https://www.google.com/maps/dir/?api=1&destination=${p.y},${p.x}`,target:'_blank',rel:'noopener',textContent:'Como chegar (Google)'}),el('a',{href:`https://waze.com/ul?ll=${p.y},${p.x}&navigate=yes`,target:'_blank',rel:'noopener',textContent:'Como chegar (Waze)'}),vis);
+ const bt=el('div',{className:'bt'},...(semMapa?[]:[el('button',{className:'tracar',textContent:'Traçar rota no mapa',onclick:()=>tracar(p)})]),el('a',{href:`https://www.google.com/maps/dir/?api=1&destination=${p.y},${p.x}`,target:'_blank',rel:'noopener',textContent:'Como chegar (Google)'}),el('a',{href:`https://waze.com/ul?ll=${p.y},${p.x}&navigate=yes`,target:'_blank',rel:'noopener',textContent:'Como chegar (Waze)'}),vis);
  if(p.meu)bt.append(el('button',{textContent:'Editar',onclick:()=>formulario(p)}),el('button',{textContent:'Apagar',onclick:()=>{meus=meus.filter(m=>m.id!=p.id);gravar('meus',meus);popup.remove();listar();pintar()}}));
  d.append(bt);
  if(p.meu)d.append(el('p',{textContent:'Salvo só neste aparelho'}));
