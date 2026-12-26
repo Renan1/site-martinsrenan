@@ -1,0 +1,38 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; worker-src 'self'; style-src 'self'; img-src 'self' data: blob:; connect-src 'self' https://tiles.openfreemap.org https://overpass-api.de https://overpass.private.coffee; object-src 'none'; base-uri 'none'; form-action 'none'">
+<meta name="robots" content="noindex">
+<meta name="description" content="Mapa interativo de Juiz de Fora com caixas eletrônicos, postos, farmácias e outros locais.">
+<link rel="icon" href="../assets/img/favicon.svg">
+<link rel="apple-touch-icon" href="../assets/img/apple-touch-icon.png">
+<title>Mapa de Juiz de Fora</title>
+<link rel="stylesheet" href="lib/maplibre-gl.css">
+<link rel="stylesheet" href="mapa.css">
+</head>
+<body>
+<div id="map"></div>
+<aside id="painel" aria-label="Filtros">
+ <header>
+  <h1>Juiz de Fora</h1><button id="fechar">Fechar</button>
+  <p id="estado">Carregando os locais…</p>
+  <input id="busca" type="search" placeholder="Buscar nome, rua ou banco" aria-label="Buscar">
+  <div class="linha"><button id="todos">Mostrar tudo</button><button id="nenhum">Esconder tudo</button><button id="ocultar" aria-pressed="false">Ocultar visitados</button></div>
+ </header>
+ <div id="lista"></div>
+ <div class="linha rodape"><button id="atualizar">Atualizar dados</button><button id="exportar">Salvar backup</button><button id="importar">Abrir backup</button></div>
+ <input id="arquivo" type="file" accept=".json" hidden>
+</aside>
+<button id="abrir">Filtros</button>
+<div id="acoes">
+ <button id="perto">Mais próximo</button>
+ <button id="marcar" aria-pressed="false">Novo pino</button>
+ <button id="tema">Noite</button>
+</div>
+<div id="aviso" role="status"></div>
+<script src="lib/maplibre-gl-csp.js"></script>
+<script src="mapa.js"></script>
+</body>
+</html>
