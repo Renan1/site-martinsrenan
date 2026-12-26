@@ -3,16 +3,16 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; worker-src 'self'; style-src 'self'; img-src 'self' data: blob:; font-src 'self'; connect-src 'self' https://tiles.openfreemap.org https://s3.amazonaws.com https://tiles.maps.eox.at https://overpass-api.de https://overpass.private.coffee; object-src 'none'; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; worker-src 'self'; style-src 'self'; img-src 'self' data: blob:; font-src 'self'; connect-src 'self' https://tiles.openfreemap.org https://s3.amazonaws.com https://tiles.maps.eox.at https://overpass-api.de https://overpass.private.coffee https://ibasemaps-api.arcgis.com; object-src 'none'; base-uri 'none'; form-action 'none'">
 <meta name="robots" content="noindex">
 <meta name="description" content="Mapa interativo de Juiz de Fora com caixas eletrônicos, postos, farmácias e outros locais.">
-<link rel="icon" href="favicon.svg?v=1" type="image/svg+xml">
-<link rel="apple-touch-icon" href="icone.png?v=1">
-<meta name="apple-mobile-web-app-title" content="Mapa JF">
+<link rel="icon" href="favicon.svg?v=2" type="image/svg+xml">
+<link rel="apple-touch-icon" href="icone.png?v=2">
+<meta name="apple-mobile-web-app-title" content="JF Mapas">
 <meta name="theme-color" content="#1c1530">
 <title>Mapa de Juiz de Fora</title>
 <link rel="stylesheet" href="lib/maplibre-gl.css">
-<link rel="stylesheet" href="mapa.css?v=6">
+<link rel="stylesheet" href="mapa.css?v=7">
 </head>
 <body>
 <div id="map"></div>
@@ -50,7 +50,7 @@
 </form>
 <div id="aviso" role="status"></div>
 <script src="lib/maplibre-gl-csp.js"></script>
-<script src="dados.js?v=6"></script>
-<script src="mapa.js?v=6"></script>
+<script src="dados.js?v=7"></script>
+<script src="mapa.js?v=7"></script>
 </body>
 </html>
