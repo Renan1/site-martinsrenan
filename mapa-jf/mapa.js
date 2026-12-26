@@ -103,8 +103,13 @@ function estilo(){
  ]};
 }
 
+// Sem WebGL o mapa não desenha: a página segue só com filtros, busca e rota
 maplibregl.setWorkerUrl('lib/maplibre-gl-csp-worker.js');
-const map=new maplibregl.Map({container:'map',style:estilo(),center:CENTRO,zoom:13.6,minZoom:9,attributionControl:{compact:true}});
+let map,semMapa=false;
+try{map=new maplibregl.Map({container:'map',style:estilo(),center:CENTRO,zoom:13.6,minZoom:9,attributionControl:{compact:true}})}
+catch(e){console.warn(e);semMapa=true;const nada=()=>{};
+ map={on:nada,addControl:nada,getSource:nada,getLayer:nada,setStyle:nada,getCanvas:()=>({style:{}}),getCenter:()=>({toArray:()=>CENTRO})};
+ $('map').replaceChildren(el('p',{className:'semmapa',textContent:'Este navegador está sem WebGL (aceleração gráfica), então o mapa não aparece. A busca e as rotas continuam funcionando.'}))}
 map.addControl(new maplibregl.NavigationControl({visualizePitch:true}),'top-right');
 const gps=new maplibregl.GeolocateControl({positionOptions:{enableHighAccuracy:true},trackUserLocation:true});
 map.addControl(gps,'top-right');
@@ -209,6 +214,7 @@ function listar(){
 }
 const fecharPainel=()=>$('painel').classList.remove('on');
 function ir(p){
+ if(semMapa)return window.open(`https://www.google.com/maps/search/?api=1&query=${p.y},${p.x}`,'_blank','noopener');
  if(!visivel(p)){ligadas.add(p.cat);if(ocultar&&visitados.has(p.id)){ocultar=false;gravar('ocultar',false)}gravar('ligadas',[...ligadas]);pintar()}
  fecharPainel();map.flyTo({center:[p.x,p.y],zoom:Math.max(map.getZoom(),16.5)});abrir(p);
 }
@@ -248,7 +254,7 @@ $('perto').onclick=()=>{
  avisar('Buscando sua localização…',0);
  navigator.geolocation.getCurrentPosition(g=>{eu=[g.coords.longitude,g.coords.latitude];achar()},()=>avisar('Sem acesso à localização. Libere no navegador e abra a página por https.',7),{enableHighAccuracy:true,timeout:15000});
 };
-$('marcar').onclick=()=>modo(!marcando);
+$('marcar').onclick=()=>semMapa?avisar('Precisa do mapa para criar um pino.'):modo(!marcando);
 const botaoTema=()=>$('tema').textContent=noite?'Dia':'Noite';botaoTema();
 $('tema').onclick=()=>{noite=!noite;gravar('noite',noite);botaoTema();map.setStyle(estilo(),{diff:false})};
 $('abrir').onclick=()=>$('painel').classList.add('on');$('fechar').onclick=fecharPainel;
