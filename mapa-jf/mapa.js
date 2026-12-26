@@ -69,46 +69,69 @@ const gravar=(k,x)=>{try{localStorage.setItem('jf:'+k,JSON.stringify(x));return 
 const el=(tag,props={},...f)=>{const e=Object.assign(document.createElement(tag),props);e.append(...f);return e};
 const norm=s=>(s||'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase();
 
+const CORES_OK=['jogo','dia','noite'];
 let ligadas=new Set(ler('ligadas',['atm','bank','fuel','farm','mir','meu']));
 let visitados=new Set(ler('visitados',[])), notas=ler('notas',{}), meus=ler('meus',[]);
-let ocultar=ler('ocultar',false), noite=ler('noite',false), locais=[], eu=null, popup=null, marcando=false;
+let ocultar=ler('ocultar',false), visual=ler('visual','jogo'),tresD=ler('3d',true), locais=[], eu=null, popup=null, rascunho=null;
+if(!CORES_OK.includes(visual))visual='jogo';
 let tAviso; const avisar=(m,s=4)=>{clearTimeout(tAviso);$('aviso').textContent=m;if(s)tAviso=setTimeout(()=>$('aviso').textContent='',s*1000)};
 const estado=m=>$('estado').textContent=m;
 
 // ---------- Estilo do mapa ----------
+// jogo = satélite com relevo e prédios em 3D; dia e noite = mapa desenhado
+const VISUAIS={jogo:'Satélite',dia:'Dia',noite:'Noite'};
+const CORES={
+ jogo:{chao:'#33452f',mato:'#3c5a35',parq:'#4d7a3d',agua:'#1f8fa6',urb:'#6d6a5c',pred:'#d9c3a5',rua:'#f4ead9',med:'#ffd98a',gde:'#ff8a5c',borda:'#2a1c2e',txt:'#fff7ec',halo:'#22152b',trilho:'#d8cbb8',sombra:'#140a22',luz:'#ffd9a8',ceu:'#ff9a76',hor:'#ffd0a1'},
+ dia:{chao:'#f3e6c8',mato:'#b9d79a',parq:'#93cc83',agua:'#3cc0cf',urb:'#eddcb9',pred:'#e2cda4',rua:'#ffffff',med:'#ffe09a',gde:'#ff9d6b',borda:'#c9b084',txt:'#40304f',halo:'#fff8e8',trilho:'#94856f',sombra:'#6b4a5e',luz:'#fffbe8',ceu:'#7fd3e6',hor:'#fdebc8'},
+ noite:{chao:'#1d1533',mato:'#1f3a3c',parq:'#25524a',agua:'#0e6f9c',urb:'#281e45',pred:'#7d62c4',rua:'#5d4c84',med:'#b06fd0',gde:'#ff5d9e',borda:'#120b24',txt:'#fff1e6',halo:'#120b24',trilho:'#7a6a9a',sombra:'#07030f',luz:'#8a6fc0',ceu:'#2a1450',hor:'#ff5d9e'}};
+const ATRIB_SAT='<a href="https://cloudless.eox.at" target="_blank" rel="noopener">EOxCloudless</a> by EOX IT Services GmbH (Contains modified Copernicus Sentinel data 2024)';
 function estilo(){
- const c=noite?{chao:'#241b3d',mato:'#24423f',parq:'#2c5a4c',agua:'#17688f',urb:'#2d2349',pred:'#3b2f5c',rua:'#574879',med:'#8f6bb0',gde:'#ff7fa5',borda:'#1a1330',txt:'#fff1e6',halo:'#1a1330',trilho:'#7a6a9a'}
-  :{chao:'#f3e6c8',mato:'#b9d79a',parq:'#93cc83',agua:'#3cc0cf',urb:'#eddcb9',pred:'#dcc69c',rua:'#ffffff',med:'#ffe09a',gde:'#ff9d6b',borda:'#c9b084',txt:'#40304f',halo:'#fff8e8',trilho:'#94856f'};
+ const c=CORES[visual],jogo=visual=='jogo',brilho=visual=='noite';
  const larg=(a,b,d)=>['interpolate',['exponential',1.5],['zoom'],10,a,14,b,18,d];
  const cl=(...x)=>['match',['get','class'],x,true,false];
- const via=(id,f,cor,l,min=0)=>({id,type:'line',source:'m','source-layer':'transportation',minzoom:min,filter:f,layout:{'line-cap':'round','line-join':'round'},paint:{'line-color':cor,'line-width':l}});
+ const via=(id,f,cor,l,min=0,mais={})=>({id,type:'line',source:'m','source-layer':'transportation',minzoom:min,filter:f,layout:{'line-cap':'round','line-join':'round'},paint:{'line-color':cor,'line-width':l,...mais}});
  const P=cl('minor','service','track'),M=cl('secondary','tertiary'),G=cl('motorway','trunk','primary');
  const nome=['coalesce',['get','name:pt'],['get','name']];
- const txt=(id,sl,f,tam,min,extra={})=>({id,type:'symbol',source:'m','source-layer':sl,minzoom:min,filter:f,layout:{'text-field':nome,'text-font':['Noto Sans Bold'],'text-size':tam,...extra},paint:{'text-color':c.txt,'text-halo-color':c.halo,'text-halo-width':1.6}});
- return{version:8,glyphs:'https://tiles.openfreemap.org/fonts/{fontstack}/{range}.pbf',sources:{m:{type:'vector',url:'https://tiles.openfreemap.org/planet'}},layers:[
+ const txt=(id,sl,f,tam,min,extra={},cor=c.txt)=>({id,type:'symbol',source:'m','source-layer':sl,minzoom:min,filter:f,layout:{'text-field':nome,'text-font':['Noto Sans Bold'],'text-size':tam,...extra},paint:{'text-color':cor,'text-halo-color':c.halo,'text-halo-width':1.7}});
+ // No visual de satélite as manchas de cor só entram de perto, quando a foto perde nitidez
+ const perto=o=>jogo?['interpolate',['linear'],['zoom'],14.5,0,16.5,o]:o;
+ const casas=jogo?['interpolate',['linear'],['zoom'],12.5,.25,14,.8,16,1]:1;
+ return{version:8,glyphs:'https://tiles.openfreemap.org/fonts/{fontstack}/{range}.pbf',
+  sources:{m:{type:'vector',url:'https://tiles.openfreemap.org/planet'},
+   relevo:{type:'raster-dem',tiles:['https://s3.amazonaws.com/elevation-tiles-prod/terrarium/{z}/{x}/{y}.png'],tileSize:256,maxzoom:13,encoding:'terrarium',attribution:'Relevo: Mapzen/AWS Terrain Tiles'},
+   sombra:{type:'raster-dem',tiles:['https://s3.amazonaws.com/elevation-tiles-prod/terrarium/{z}/{x}/{y}.png'],tileSize:256,maxzoom:13,encoding:'terrarium'},
+   ...(jogo&&{sat:{type:'raster',tiles:['https://tiles.maps.eox.at/wmts/1.0.0/s2cloudless-2024_3857/default/g/{z}/{y}/{x}.jpg'],tileSize:256,maxzoom:14,attribution:ATRIB_SAT}})},
+  // relevo sempre ligado: religar de perto deixava a tela vazia, então o botão 3D só inclina a câmera
+  terrain:{source:'relevo',exaggeration:1.35},
+  sky:{'sky-color':c.ceu,'horizon-color':c.hor,'fog-color':c.hor,'sky-horizon-blend':.7,'horizon-fog-blend':.6,'fog-ground-blend':.75},
+  light:{anchor:'map',color:c.luz,intensity:.45,position:[1.3,300,40]},
+  layers:[
   {id:'chao',type:'background',paint:{'background-color':c.chao}},
-  {id:'mato',type:'fill',source:'m','source-layer':'landcover',filter:cl('wood','grass','wetland'),paint:{'fill-color':c.mato}},
-  {id:'urb',type:'fill',source:'m','source-layer':'landuse',filter:cl('residential','commercial','industrial','retail'),paint:{'fill-color':c.urb}},
-  {id:'parq',type:'fill',source:'m','source-layer':'park',paint:{'fill-color':c.parq,'fill-opacity':.6}},
-  {id:'agua',type:'fill',source:'m','source-layer':'water',paint:{'fill-color':c.agua}},
+  ...(jogo?[{id:'sat',type:'raster',source:'sat',paint:{'raster-saturation':.35,'raster-contrast':.18,'raster-brightness-min':.06,'raster-hue-rotate':-6}}]:[]),
+  {id:'mato',type:'fill',source:'m','source-layer':'landcover',filter:cl('wood','grass','wetland'),paint:{'fill-color':c.mato,'fill-opacity':perto(jogo?.6:1)}},
+  {id:'urb',type:'fill',source:'m','source-layer':'landuse',filter:cl('residential','commercial','industrial','retail'),paint:{'fill-color':c.urb,'fill-opacity':perto(jogo?.45:1)}},
+  {id:'parq',type:'fill',source:'m','source-layer':'park',paint:{'fill-color':c.parq,'fill-opacity':perto(.6)}},
+  {id:'relevo',type:'hillshade',source:'sombra',paint:{'hillshade-shadow-color':c.sombra,'hillshade-highlight-color':c.luz,'hillshade-accent-color':c.sombra,'hillshade-exaggeration':jogo?.45:.5,'hillshade-illumination-direction':300}},
+  {id:'agua',type:'fill',source:'m','source-layer':'water',paint:{'fill-color':c.agua,'fill-opacity':jogo?.82:1}},
   {id:'rio',type:'line',source:'m','source-layer':'waterway',paint:{'line-color':c.agua,'line-width':larg(1,3,8)}},
-  {id:'pred',type:'fill',source:'m','source-layer':'building',minzoom:14,paint:{'fill-color':c.pred}},
-  via('p0',P,c.borda,larg(.3,2.6,17),13),via('m0',M,c.borda,larg(1.4,6,25)),via('g0',G,c.borda,larg(2.6,9,31)),
-  via('p1',P,c.rua,larg(.2,1.7,14),12),via('m1',M,c.med,larg(.8,4.4,21)),via('g1',G,c.gde,larg(1.8,6.6,26)),
-  {...via('tr',cl('rail'),c.trilho,larg(.6,1.6,4)),paint:{'line-color':c.trilho,'line-width':larg(.6,1.6,4),'line-dasharray':[3,2]}},
-  txt('truas','transportation_name',['!=',['get','class'],'path'],['interpolate',['linear'],['zoom'],13,10,18,15],13,{'symbol-placement':'line'}),
+  ...(brilho?[via('gb',G,c.gde,larg(7,20,60),0,{'line-blur':larg(6,16,45),'line-opacity':.45})]:[]),
+  via('p0',P,c.borda,larg(.3,2.4,17),13,{'line-opacity':jogo?.55:1}),via('m0',M,c.borda,larg(1.4,6,25),0,{'line-opacity':casas}),via('g0',G,c.borda,larg(2.8,9.4,31)),
+  via('p1',P,c.rua,larg(.2,1.4,14),12,{'line-opacity':jogo?['interpolate',['linear'],['zoom'],12,.25,14.5,.6,16,.95]:1}),via('m1',M,c.med,larg(.8,4,21),0,{'line-opacity':casas}),via('g1',G,c.gde,larg(1.8,6.4,26)),
+  via('tr',cl('rail'),c.trilho,larg(.6,1.6,4),0,{'line-dasharray':[3,2]}),
+  {id:'pred',type:'fill-extrusion',source:'m','source-layer':'building',minzoom:14.5,filter:['!=',['get','hide_3d'],true],paint:{'fill-extrusion-color':c.pred,'fill-extrusion-height':['interpolate',['linear'],['zoom'],14.5,0,15.5,['coalesce',['get','render_height'],6]],'fill-extrusion-base':['interpolate',['linear'],['zoom'],14.5,0,15.5,['coalesce',['get','render_min_height'],0]],'fill-extrusion-opacity':.88,'fill-extrusion-vertical-gradient':true}},
+  txt('truas','transportation_name',['!=',['get','class'],'path'],['interpolate',['linear'],['zoom'],13,10,18,15],14,{'symbol-placement':'line'}),
   txt('trio','waterway',['has','name'],12,12,{'symbol-placement':'line'}),
-  txt('tbairro','place',cl('suburb','neighbourhood','quarter','village','hamlet'),['interpolate',['linear'],['zoom'],11,11,15,16],11),
-  txt('tcid','place',cl('city','town'),['interpolate',['linear'],['zoom'],8,14,13,22],6)
+  txt('tbairro','place',cl('suburb','neighbourhood','quarter','village','hamlet'),['interpolate',['linear'],['zoom'],11,11,15,16],11,{'text-transform':'uppercase','text-letter-spacing':.08,'text-max-width':8},brilho?'#ff9ec4':c.txt),
+  txt('tcid','place',cl('city','town'),['interpolate',['linear'],['zoom'],8,14,13,24],6,{'text-transform':'uppercase','text-letter-spacing':.12})
  ]};
 }
 
 // Sem WebGL o mapa não desenha: a página segue só com filtros, busca e rota
 maplibregl.setWorkerUrl('lib/maplibre-gl-csp-worker.js');
 let map,semMapa=false;
-try{map=new maplibregl.Map({container:'map',style:estilo(),center:CENTRO,zoom:13.6,minZoom:9,attributionControl:{compact:true}})}
+try{map=new maplibregl.Map({container:'map',style:estilo(),center:CENTRO,zoom:14,pitch:tresD?50:0,bearing:tresD?-18:0,maxPitch:70,minZoom:9,attributionControl:{compact:true}})}
 catch(e){console.warn(e);semMapa=true;const nada=()=>{};
- map={on:nada,addControl:nada,getSource:nada,getLayer:nada,setStyle:nada,getCanvas:()=>({style:{}}),getCenter:()=>({toArray:()=>CENTRO})};
+ map={on:nada,addControl:nada,easeTo:nada,getSource:nada,getLayer:nada,setStyle:nada,getCanvas:()=>({style:{}}),getCenter:()=>({toArray:()=>CENTRO})};
  $('map').replaceChildren(el('p',{className:'semmapa',textContent:'Este navegador está sem WebGL (aceleração gráfica), então o mapa não aparece. A busca e as rotas continuam funcionando.'}))}
 map.addControl(new maplibregl.NavigationControl({visualizePitch:true}),'top-right');
 const gps=new maplibregl.GeolocateControl({positionOptions:{enableHighAccuracy:true},trackUserLocation:true});
@@ -117,8 +140,9 @@ gps.on('geolocate',e=>{eu=[e.coords.longitude,e.coords.latitude]});
 
 function pino(c,visto){
  const s=66,k=document.createElement('canvas');k.width=s;k.height=s;const x=k.getContext('2d');
- x.shadowColor='#0007';x.shadowBlur=5;x.shadowOffsetY=2;x.fillStyle='#fff';x.beginPath();x.arc(33,32,27,0,7);x.fill();
- x.shadowColor='transparent';x.fillStyle=visto?'#8d8798':c.cor;x.beginPath();x.arc(33,32,23,0,7);x.fill();
+ x.shadowColor='#0007';x.shadowBlur=5;x.shadowOffsetY=2;x.fillStyle='#160d24';x.beginPath();x.roundRect(6,5,54,54,17);x.fill();
+ x.shadowColor='transparent';x.fillStyle=visto?'#8d8798':c.cor;x.beginPath();x.roundRect(9.5,8.5,47,47,14);x.fill();
+ if(!visto){const g=x.createLinearGradient(0,8,0,56);g.addColorStop(0,'#ffffff55');g.addColorStop(.5,'#ffffff00');g.addColorStop(1,'#00000033');x.fillStyle=g;x.fill()}
  x.save();x.translate(18,17);x.scale(2,2);x.fillStyle='#fff';x.fill(new Path2D(ICONES[c.ic]));x.restore();
  if(visto){x.fillStyle='#17a673';x.beginPath();x.arc(51,14,12,0,7);x.fill();x.strokeStyle='#fff';x.lineWidth=4;x.beginPath();x.moveTo(45,14);x.lineTo(50,19);x.lineTo(58,9);x.stroke()}
  return x.getImageData(0,0,s,s);
@@ -130,13 +154,21 @@ function camadas(){
  map.addLayer({id:'pts',type:'symbol',source:'pts',layout:{'icon-image':['concat',['get','cat'],['get','v']],'icon-allow-overlap':true,
   'icon-size':['interpolate',['linear'],['zoom'],11,.5,14,.85,17,1.15],
   'text-field':['step',['zoom'],'',15.5,['get','nome']],'text-font':['Noto Sans Bold'],'text-size':12,'text-offset':[0,1.5],'text-anchor':'top','text-optional':true,'text-max-width':9},
-  paint:{'text-color':noite?'#fff1e6':'#40304f','text-halo-color':noite?'#1a1330':'#fff8e8','text-halo-width':1.6}});
+  paint:{'text-color':CORES[visual].txt,'text-halo-color':CORES[visual].halo,'text-halo-width':1.6}});
  pintar();
 }
 map.on('style.load',camadas);
+// créditos começam recolhidos no botão "i"
+map.on('load',()=>{const a=document.querySelector('.maplibregl-ctrl-attrib');a?.classList.remove('maplibregl-compact-show');a?.removeAttribute('open')});
 
 // ---------- Dados ----------
-const todosLocais=()=>[...locais,...meus.map(m=>({...m,cat:'meu'}))];
+// Três fontes: OpenStreetMap, locais-extras.json (publicado no site) e os cadastrados neste aparelho
+let extras=[];
+const meusLocais=()=>meus.map(m=>({...m,cat:CAT[m.cat]?m.cat:'meu',meu:1}));
+const todosLocais=()=>{const ids=new Set(meus.map(m=>m.id));return[...locais,...extras.filter(p=>!ids.has(p.id)),...meusLocais()]};
+const limpar=p=>{const t=(k,n)=>typeof p[k]=='string'&&p[k].trim()?{[k]:p[k].trim().slice(0,n)}:{};
+ return p&&typeof p.id=='string'&&Number.isFinite(p.x)&&Number.isFinite(p.y)&&Math.abs(p.y)<=90&&Math.abs(p.x)<=180&&typeof p.nome=='string'?{id:p.id,x:p.x,y:p.y,nome:p.nome.slice(0,80),cat:CAT[p.cat]?p.cat:'meu',...t('rua',120),...t('h',80),...t('tel',40)}:null};
+fetch('locais-extras.json',{cache:'no-cache'}).then(r=>r.ok?r.json():{}).then(j=>{extras=(j.locais||[]).map(limpar).filter(Boolean);listar();pintar()}).catch(()=>{});
 // Agência com atm=yes também conta como caixa eletrônico
 const visivel=p=>(ligadas.has(p.cat)||(p.atm&&ligadas.has('atm')))&&!(ocultar&&visitados.has(p.id));
 function pintar(){
@@ -202,7 +234,7 @@ function listar(){
   return;
  }
  const n={},vi={};for(const p of itens)for(const c of p.atm?[p.cat,'atm']:[p.cat]){n[c]=(n[c]||0)+1;if(visitados.has(p.id))vi[c]=(vi[c]||0)+1}
- const topo=L.scrollTop;
+ const topo=$('painel').scrollTop;
  L.replaceChildren(...GRUPOS.flatMap(([g,cor,l])=>{
   const ids=l.map(c=>c[0]),tudo=ids.every(i=>ligadas.has(i));
   const h=el('h2',{},g,el('button',{textContent:tudo?'esconder':'mostrar',ariaLabel:(tudo?'Esconder ':'Mostrar ')+g,onclick:()=>{ids.forEach(i=>tudo?ligadas.delete(i):ligadas.add(i));salvarLigadas()}}));
@@ -210,15 +242,15 @@ function listar(){
    const b=el('button',{className:'cat',onclick:()=>{ligadas.has(i)?ligadas.delete(i):ligadas.add(i);salvarLigadas()}},icone(c),el('span',{textContent:c.nome}),el('b',{textContent:vi[i]?`${vi[i]}/${n[i]}`:n[i]||0}));
    b.style.setProperty('--c',cor=='#111111'?'#6d6580':cor);b.setAttribute('aria-pressed',ligadas.has(i));return b}));
   return[h,d]}));
- L.scrollTop=topo;
+ $('painel').scrollTop=topo;
 }
 const fecharPainel=()=>$('painel').classList.remove('on');
 function ir(p){
  if(semMapa)return window.open(`https://www.google.com/maps/search/?api=1&query=${p.y},${p.x}`,'_blank','noopener');
  if(!visivel(p)){ligadas.add(p.cat);if(ocultar&&visitados.has(p.id)){ocultar=false;gravar('ocultar',false)}gravar('ligadas',[...ligadas]);pintar()}
- fecharPainel();map.flyTo({center:[p.x,p.y],zoom:Math.max(map.getZoom(),16.5)});abrir(p);
+ fecharPainel();abrir(p,Math.max(map.getZoom(),16.5));
 }
-function abrir(p){
+function abrir(p,zoom){
  popup?.remove();
  const c=CAT[p.cat],d=el('div',{className:'pop'});
  d.append(el('h3',{textContent:p.nome}),el('p',{textContent:[c.nome,p.atm&&'tem caixa eletrônico',eu&&metros(dist(eu,p))].filter(Boolean).join(' · ')}));
@@ -227,26 +259,54 @@ function abrir(p){
  const vis=el('button',{textContent:visitados.has(p.id)?'Visitado':'Marcar visitado',onclick:()=>{visitados.has(p.id)?visitados.delete(p.id):visitados.add(p.id);gravar('visitados',[...visitados]);const on=visitados.has(p.id);vis.setAttribute('aria-pressed',on);vis.textContent=on?'Visitado':'Marcar visitado';listar();pintar()}});
  vis.setAttribute('aria-pressed',visitados.has(p.id));
  const bt=el('div',{className:'bt'},el('a',{href:`https://www.google.com/maps/dir/?api=1&destination=${p.y},${p.x}`,target:'_blank',rel:'noopener',textContent:'Rota no Google'}),vis);
- if(p.cat=='meu')bt.append(el('button',{textContent:'Renomear',onclick:()=>formulario(p)}),el('button',{textContent:'Apagar pino',onclick:()=>{meus=meus.filter(m=>m.id!=p.id);gravar('meus',meus);popup.remove();listar();pintar()}}));
+ if(p.meu)bt.append(el('button',{textContent:'Editar',onclick:()=>formulario(p)}),el('button',{textContent:'Apagar',onclick:()=>{meus=meus.filter(m=>m.id!=p.id);gravar('meus',meus);popup.remove();listar();pintar()}}));
  d.append(bt);
- popup=new maplibregl.Popup({offset:16,maxWidth:'290px',focusAfterOpen:false}).setLngLat([p.x,p.y]).setDOMContent(d).addTo(map);
+ if(p.meu)d.append(el('p',{textContent:'Salvo só neste aparelho'}));
+ if(p.meu&&p.cat!='meu')d.append(el('p',{},el('a',{className:'osm',href:`https://www.openstreetmap.org/edit#map=19/${p.y}/${p.x}`,target:'_blank',rel:'noopener',textContent:'Cadastrar também no OpenStreetMap'})));
+ const cel=innerWidth<=760;
+ popup=new maplibregl.Popup({offset:16,maxWidth:'290px',focusAfterOpen:false,...(cel&&{anchor:'bottom'})}).setLngLat([p.x,p.y]).setDOMContent(d).addTo(map);
+ document.body.classList.add('comcartao');popup.on('close',()=>document.body.classList.remove('comcartao'));
+ if(cel||zoom)map.flyTo({center:[p.x,p.y],zoom:zoom||map.getZoom(),pitch:tresD?50:0,offset:[0,cel?innerHeight*.22:0]});
 }
+// ---------- Cadastro ----------
+const F=$('cadastro');
+for(const[g,,l]of GRUPOS){const o=el('optgroup',{label:g});l.forEach(c=>o.append(el('option',{value:c[0],textContent:c[1]})));$('f-cat').append(o)}
+function posicao(x,y,ir){rascunho.setLngLat([x,y]);$('f-pos').textContent=`${y.toFixed(5)}, ${x.toFixed(5)}`;if(ir)map.easeTo({center:[x,y],zoom:Math.max(map.getZoom(),17)})}
 function formulario(p){
- popup?.remove();
- const i=el('input',{value:p.nome||'',placeholder:'Nome do lugar',ariaLabel:'Nome do lugar'});i.style.cssText='width:100%;height:44px;margin:10px 0;background:var(--bg2);border:1px solid var(--line);border-radius:8px;padding:0 10px;font-size:16px';
- const f=el('form',{className:'pop',onsubmit:e=>{e.preventDefault();const nome=i.value.trim();if(!nome)return i.focus();const novo={id:p.id||'meu'+Date.now(),x:p.x,y:p.y,nome};meus=[...meus.filter(m=>m.id!=novo.id),novo];gravar('meus',meus);ligadas.add('meu');salvarLigadas();abrir({...novo,cat:'meu'})}},el('h3',{textContent:p.id?'Renomear pino':'Novo pino'}),i,el('div',{className:'bt'},el('button',{textContent:'Salvar pino'})));
- popup=new maplibregl.Popup({offset:10}).setLngLat([p.x,p.y]).setDOMContent(f).addTo(map);i.focus();
+ if(semMapa)return avisar('Precisa do mapa para adicionar um local.');
+ popup?.remove();fecharPainel();rascunho?.remove();
+ const c=map.getCenter();p=p||{x:c.lng,y:c.lat};
+ F.dataset.id=p.id||'';$('f-tit').textContent=p.id?'Editar local':'Adicionar local';
+ $('f-nome').value=p.nome||'';$('f-cat').value=p.cat||'atm';$('f-rua').value=p.rua||'';$('f-h').value=p.h||'';$('f-tel').value=p.tel||'';$('f-coord').value='';
+ rascunho=new maplibregl.Marker({color:'#ff5d8f',draggable:true,scale:1.3}).setLngLat([p.x,p.y]).addTo(map);
+ rascunho.on('drag',()=>{const l=rascunho.getLngLat();$('f-pos').textContent=`${l.lat.toFixed(5)}, ${l.lng.toFixed(5)}`});
+ F.hidden=false;document.body.classList.add('cadastrando');
+ // deixa o marcador na parte do mapa que o formulário não cobre
+ map.easeTo({center:[p.x,p.y],zoom:Math.max(map.getZoom(),16.5),pitch:0,offset:innerWidth<=760?[0,-innerHeight*.27]:[0,0]});
+ posicao(p.x,p.y);
 }
-const modo=m=>{marcando=m;$('marcar').setAttribute('aria-pressed',m);map.getCanvas().style.cursor=m?'crosshair':'';avisar(m?'Toque no mapa onde quer o pino':'',0)};
+function fecharCadastro(){F.hidden=true;document.body.classList.remove('cadastrando');rascunho?.remove();rascunho=null;if(tresD)map.easeTo({pitch:50})}
+$('f-cancelar').onclick=fecharCadastro;
+$('f-aqui').onclick=()=>{if(!navigator.geolocation)return avisar('Este navegador não informa a localização.');avisar('Buscando sua localização…',0);
+ navigator.geolocation.getCurrentPosition(g=>{avisar('');if(!rascunho)return;eu=[g.coords.longitude,g.coords.latitude];posicao(...eu);map.easeTo({center:eu,zoom:18,offset:innerWidth<=760?[0,-innerHeight*.27]:[0,0]})},()=>avisar('Sem acesso à localização.'),{enableHighAccuracy:true,timeout:15000})};
+$('f-coord').oninput=e=>{const m=e.target.value.match(/(-?\d{1,2}\.\d+)[,;\s]+(-?\d{1,3}\.\d+)/);if(!m)return;const y=+m[1],x=+m[2];
+ if(Math.abs(y-CENTRO[1])>1||Math.abs(x-CENTRO[0])>1)return avisar('Essa coordenada fica fora da região de Juiz de Fora.');
+ posicao(x,y);map.easeTo({center:[x,y],zoom:18,offset:innerWidth<=760?[0,-innerHeight*.27]:[0,0]})};
+F.onsubmit=e=>{e.preventDefault();
+ const l=rascunho.getLngLat(),n=limpar({id:F.dataset.id||'meu'+Date.now(),x:+l.lng.toFixed(6),y:+l.lat.toFixed(6),nome:$('f-nome').value.trim(),cat:$('f-cat').value,rua:$('f-rua').value,h:$('f-h').value,tel:$('f-tel').value});
+ if(!n.nome)return $('f-nome').focus();
+ meus=[...meus.filter(m=>m.id!=n.id),n];
+ if(!gravar('meus',meus))avisar('Este navegador não deixou salvar. O local some ao fechar a página.',8);
+ ligadas.add(n.cat);fecharCadastro();salvarLigadas();abrir({...n,meu:1})};
 map.on('click',e=>{
- if(marcando){modo(false);formulario({x:e.lngLat.lng,y:e.lngLat.lat});return}
+ if(rascunho){posicao(e.lngLat.lng,e.lngLat.lat);return}
  if(!map.getLayer('pts'))return;
  const r=12,f=map.queryRenderedFeatures([[e.point.x-r,e.point.y-r],[e.point.x+r,e.point.y+r]],{layers:['pts']});
  if(!f.length)return;
  const alvo=f.map(k=>[Math.hypot(map.project(k.geometry.coordinates).x-e.point.x,map.project(k.geometry.coordinates).y-e.point.y),k.properties.id]).sort((a,b)=>a[0]-b[0])[0][1];
  const p=todosLocais().find(p=>p.id==alvo);if(p)abrir(p);
 });
-map.on('mousemove',e=>{if(!marcando&&map.getLayer('pts'))map.getCanvas().style.cursor=map.queryRenderedFeatures(e.point,{layers:['pts']}).length?'pointer':''});
+map.on('mousemove',e=>{if(map.getLayer('pts'))map.getCanvas().style.cursor=map.queryRenderedFeatures(e.point,{layers:['pts']}).length?'pointer':''});
 $('perto').onclick=()=>{
  const achar=()=>{const l=todosLocais().filter(visivel).filter(p=>!visitados.has(p.id));if(!l.length)return avisar('Ligue pelo menos um filtro com locais.');
   const p=l.reduce((a,b)=>dist(eu,a)<dist(eu,b)?a:b);ir(p);avisar(`${p.nome}: ${metros(dist(eu,p))} em linha reta`)};
@@ -254,19 +314,32 @@ $('perto').onclick=()=>{
  avisar('Buscando sua localização…',0);
  navigator.geolocation.getCurrentPosition(g=>{eu=[g.coords.longitude,g.coords.latitude];achar()},()=>avisar('Sem acesso à localização. Libere no navegador e abra a página por https.',7),{enableHighAccuracy:true,timeout:15000});
 };
-$('marcar').onclick=()=>semMapa?avisar('Precisa do mapa para criar um pino.'):modo(!marcando);
-const botaoTema=()=>$('tema').textContent=noite?'Dia':'Noite';botaoTema();
-$('tema').onclick=()=>{noite=!noite;gravar('noite',noite);botaoTema();map.setStyle(estilo(),{diff:false})};
+$('marcar').onclick=()=>formulario();
+const botoes=()=>{for(const b of document.querySelectorAll('[data-visual]'))b.setAttribute('aria-pressed',b.dataset.visual==visual);$('tresd').setAttribute('aria-pressed',tresD)};botoes();
+// Troca só o que mudou: refazer o estilo inteiro com relevo ligado deixava a tela vazia de perto
+const redesenhar=()=>{botoes();if(semMapa)return;map.setStyle(estilo());if(map.isStyleLoaded()||map.getLayer('chao'))camadas()};
+for(const b of document.querySelectorAll('[data-visual]'))b.onclick=()=>{visual=b.dataset.visual;gravar('visual',visual);redesenhar()};
+$('tresd').onclick=()=>{tresD=!tresD;gravar('3d',tresD);botoes();if(semMapa)return;map.easeTo({pitch:tresD?50:0,bearing:tresD?-18:0})};
+// Nome do bairro no canto, como na chegada a uma região do jogo
+map.on('idle',()=>{
+ if(!map.getSource('m'))return;
+ const c=map.getCenter(),l=map.getZoom()<12?[]:map.querySourceFeatures('m',{sourceLayer:'place',filter:['match',['get','class'],['suburb','neighbourhood','quarter'],true,false]});
+ let m=null,d=2500;for(const f of l){const[x,y]=f.geometry.coordinates,k=dist([c.lng,c.lat],{x,y});if(k<d){d=k;m=f.properties.name}}
+ $('bairro').textContent=m||'';
+});
 $('abrir').onclick=()=>$('painel').classList.add('on');$('fechar').onclick=fecharPainel;
 $('busca').oninput=listar;
 $('todos').onclick=()=>{ligadas=new Set(CATS.map(c=>c.id));salvarLigadas()};
 $('nenhum').onclick=()=>{ligadas.clear();salvarLigadas()};
 $('ocultar').onclick=()=>{ocultar=!ocultar;gravar('ocultar',ocultar);listar();pintar()};
 $('atualizar').onclick=()=>carregar(true);
-$('exportar').onclick=()=>{const u=URL.createObjectURL(new Blob([JSON.stringify({formato:'mapa-jf@1',visitados:[...visitados],notas,meus})],{type:'application/json'}));el('a',{href:u,download:'mapa-jf-backup.json'}).click();setTimeout(()=>URL.revokeObjectURL(u),5000)};
+const baixarArquivo=(nome,o)=>{const u=URL.createObjectURL(new Blob([JSON.stringify(o,null,1)],{type:'application/json'}));el('a',{href:u,download:nome}).click();setTimeout(()=>URL.revokeObjectURL(u),5000)};
+$('exportar').onclick=()=>baixarArquivo('mapa-jf-backup.json',{formato:'mapa-jf@1',visitados:[...visitados],notas,meus});
+// Para publicar: só locais com tipo. Os de "Meus pinos" (pessoais) nunca entram neste arquivo
+$('publicar').onclick=()=>{const l=[...extras.filter(p=>!meus.some(m=>m.id==p.id)),...meus.filter(m=>m.cat&&m.cat!='meu')];if(!l.length)return avisar('Adicione algum local antes. "Meus pinos" não entram, porque são pessoais.',7);baixarArquivo('locais-extras.json',{formato:'mapa-jf-extras@1',locais:l})};
 $('importar').onclick=()=>$('arquivo').click();
 $('arquivo').onchange=async e=>{try{const b=JSON.parse(await e.target.files[0].text());if(b.formato!='mapa-jf@1')throw 0;
- visitados=new Set([...visitados,...b.visitados]);notas={...b.notas,...notas};meus=[...meus,...b.meus.filter(m=>!meus.some(n=>n.id==m.id))];
+ visitados=new Set([...visitados,...b.visitados]);notas={...b.notas,...notas};meus=[...meus,...b.meus.map(limpar).filter(m=>m&&!meus.some(n=>n.id==m.id))];
  gravar('visitados',[...visitados]);gravar('notas',notas);gravar('meus',meus);listar();pintar();avisar('Backup somado ao que já estava aqui.')}catch{avisar('Esse arquivo não é um backup deste mapa.')}e.target.value=''};
 listar();carregar();
 }

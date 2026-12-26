@@ -1,18 +1,20 @@
 :root{--bg:#1c1530;--bg2:#2a2045;--ink:#fff6ee;--dim:#c0b2d6;--ac:#ff5d8f;--ok:#37d6a4;--line:#43355f}
+@font-face{font-family:Barlow;src:url(../assets/fonts/barlow-condensed-600.woff2) format('woff2');font-weight:600;font-display:swap}
 *{box-sizing:border-box;min-width:0}
+[hidden]{display:none!important}
 html,body{margin:0;height:100%;overflow:hidden;background:var(--bg);color:var(--ink);font:16px/1.4 system-ui,"Segoe UI",sans-serif}
 button,input,textarea{font:inherit;color:inherit}
 button{cursor:pointer;border:0;border-radius:10px;background:var(--bg2);min-height:44px;padding:0 14px}
 button:focus-visible,input:focus-visible,textarea:focus-visible,a:focus-visible{outline:3px solid var(--ac);outline-offset:1px}
 #map{position:fixed;inset:0 0 0 350px}
-#painel{position:fixed;inset:0 auto 0 0;width:350px;background:var(--bg);display:flex;flex-direction:column;z-index:5}
-header{padding:16px 16px 8px}
-h1{margin:0;font-size:25px;line-height:1.05;font-weight:850;letter-spacing:-.5px}
+#painel{position:fixed;inset:0 auto 0 0;width:350px;background:var(--bg);display:flex;flex-direction:column;overflow-y:auto;z-index:5}
+header{padding:78px 16px 8px;background:url(ceu.svg) top/100% 128px no-repeat}
+h1{margin:0;font:600 italic 42px/1 Barlow,sans-serif;text-transform:uppercase;text-shadow:0 2px 0 #1c1530,0 0 14px #1c1530}
 #estado{margin:6px 0 0;color:var(--dim);font-size:14px}
 #busca{width:100%;height:46px;border:2px solid var(--line);border-radius:10px;background:var(--bg2);padding:0 12px;margin-top:10px}
-.linha{display:flex;gap:8px;margin-top:8px}.linha button{flex:1;padding:0 6px;font-size:14px}
-#lista{overflow-y:auto;flex:1;padding:4px 16px 16px}
-h2{font-size:15px;margin:16px 0 6px;color:var(--ac);display:flex;justify-content:space-between;align-items:center}
+.linha{display:flex;gap:8px;margin-top:8px}.linha button{flex:1;padding:0 6px;font-size:14px}.pe{display:grid;grid-template-columns:1fr 1fr}
+#lista{flex:1 0 auto;padding:4px 16px 16px}
+h2{font:600 19px/1.2 Barlow,sans-serif;letter-spacing:.3px;margin:16px 0 6px;color:var(--ac);display:flex;justify-content:space-between;align-items:center}
 h2 button{min-height:32px;font-size:13px;color:var(--dim);background:none;padding:0 4px}
 .cats{display:grid;grid-template-columns:1fr 1fr;gap:6px}
 .cat{display:flex;align-items:center;gap:7px;padding:5px 8px;text-align:left;font-size:13.5px;line-height:1.15;opacity:.5}
@@ -25,6 +27,16 @@ h2 button{min-height:32px;font-size:13px;color:var(--dim);background:none;paddin
 #acoes{position:fixed;right:10px;bottom:36px;display:flex;flex-direction:column;gap:8px;z-index:3}
 #acoes button{background:var(--bg);box-shadow:0 2px 10px #0006;font-size:14px;font-weight:600}
 #acoes button[aria-pressed=true]{background:var(--ac);color:#2a0615}
+.visuais{padding:0 16px;margin:0 0 4px}.visuais button[aria-pressed=true]{background:var(--ac);color:#2a0615;font-weight:700}
+#bairro{position:fixed;right:16px;top:auto;bottom:220px;margin:0;z-index:2;pointer-events:none;font:600 italic 34px/1 Barlow,sans-serif;text-transform:uppercase;color:#fff;text-shadow:0 2px 0 #1c1530,0 0 10px #1c1530;text-align:right;max-width:70vw}
+#cadastro{position:fixed;left:0;top:0;bottom:0;width:350px;z-index:7;background:var(--bg);padding:16px;overflow-y:auto}
+#cadastro h2{margin:0;font-size:28px}#cadastro p{margin:4px 0 10px;color:var(--dim);font-size:14px}
+#cadastro label{display:block;font-size:14px;color:var(--dim);margin-bottom:8px}
+#cadastro input,#cadastro select{display:block;width:100%;height:44px;border:1px solid var(--line);border-radius:8px;background:var(--bg2);color:var(--ink);padding:0 10px;font-size:16px}
+.par{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:8px}.ok{background:var(--ac);color:#2a0615;font-weight:800}
+.cadastrando #acoes,.cadastrando #abrir,.cadastrando #bairro{display:none}
+.pop a.osm{display:inline;background:none;color:var(--ac);font-weight:400;text-decoration:underline;padding:0}
+.assina{display:flex;align-items:center;justify-content:center;gap:8px;color:var(--dim);font-size:13px;text-decoration:none;padding:0 0 12px}
 #aviso{position:fixed;left:50%;top:14px;transform:translateX(-50%);z-index:9;background:var(--ink);color:#1c1530;padding:10px 16px;border-radius:10px;font-weight:600;max-width:90vw}
 #aviso:empty{display:none}
 .maplibregl-popup{z-index:4}
@@ -39,13 +51,16 @@ h2 button{min-height:32px;font-size:13px;color:var(--dim);background:none;paddin
 .pop .bt{display:grid;grid-template-columns:1fr 1fr;gap:6px}
 .pop a,.pop .bt button{display:flex;align-items:center;justify-content:center;min-height:44px;border-radius:10px;background:var(--ac);color:#2a0615;font-weight:700;text-decoration:none;font-size:14px;padding:0 6px}
 .pop .bt button{background:var(--bg2);color:var(--ink)}.pop .bt button[aria-pressed=true]{background:var(--ok);color:#06281d}
+#fechar{display:none;position:sticky;top:10px;align-self:flex-end;margin:10px 10px -54px;z-index:2;flex:none}
 @media(max-width:760px){
  #map{inset:0}
  #painel{width:auto;inset:auto 0 0 0;height:78dvh;border-radius:18px 18px 0 0;transform:translateY(100%);visibility:hidden;transition:transform .25s,visibility .25s}
  #painel.on{transform:none;visibility:visible}
  #abrir{display:block;position:fixed;left:10px;bottom:36px;z-index:3;background:var(--ac);color:#2a0615;font-weight:800;box-shadow:0 2px 10px #0006}
- #fechar{display:block!important}
+ #fechar{display:block}
+ .comcartao #acoes,.comcartao #abrir,.comcartao #bairro{display:none}
+ #cadastro{width:auto;top:auto;right:0;height:56dvh;border-radius:18px 18px 0 0}
+ #bairro{right:auto;left:14px;bottom:92px;text-align:left;font-size:30px;max-width:55vw}
 }
-#fechar{display:none;position:absolute;right:10px;top:10px}
 @media(prefers-reduced-motion:reduce){*{transition:none!important}}
 .rodape{padding:0 16px 14px}

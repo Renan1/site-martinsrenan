@@ -3,36 +3,52 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; worker-src 'self'; style-src 'self'; img-src 'self' data: blob:; connect-src 'self' https://tiles.openfreemap.org https://overpass-api.de https://overpass.private.coffee; object-src 'none'; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; worker-src 'self'; style-src 'self'; img-src 'self' data: blob:; font-src 'self'; connect-src 'self' https://tiles.openfreemap.org https://s3.amazonaws.com https://tiles.maps.eox.at https://overpass-api.de https://overpass.private.coffee; object-src 'none'; base-uri 'none'; form-action 'none'">
 <meta name="robots" content="noindex">
 <meta name="description" content="Mapa interativo de Juiz de Fora com caixas eletrônicos, postos, farmácias e outros locais.">
 <link rel="icon" href="../assets/img/favicon.svg">
 <link rel="apple-touch-icon" href="../assets/img/apple-touch-icon.png">
+<link rel="manifest" href="../manifest.webmanifest">
+<meta name="theme-color" content="#1c1530">
 <title>Mapa de Juiz de Fora</title>
 <link rel="stylesheet" href="lib/maplibre-gl.css">
-<link rel="stylesheet" href="mapa.css?v=3">
+<link rel="stylesheet" href="mapa.css?v=4">
 </head>
 <body>
 <div id="map"></div>
 <aside id="painel" aria-label="Filtros">
+ <button id="fechar">Fechar</button>
  <header>
-  <h1>Juiz de Fora</h1><button id="fechar">Fechar</button>
+  <h1>Juiz de Fora</h1>
   <p id="estado">Carregando os locais…</p>
   <input id="busca" type="search" placeholder="Buscar nome, rua ou banco" aria-label="Buscar">
   <div class="linha"><button id="todos">Mostrar tudo</button><button id="nenhum">Esconder tudo</button><button id="ocultar" aria-pressed="false">Ocultar visitados</button></div>
  </header>
+ <div class="linha visuais" role="group" aria-label="Visual do mapa"><button data-visual="jogo">Satélite</button><button data-visual="dia">Dia</button><button data-visual="noite">Noite</button></div>
  <div id="lista"></div>
- <div class="linha rodape"><button id="atualizar">Atualizar dados</button><button id="exportar">Salvar backup</button><button id="importar">Abrir backup</button></div>
+ <div class="linha pe rodape"><button id="atualizar">Atualizar dados</button><button id="exportar">Salvar backup</button><button id="importar">Abrir backup</button><button id="publicar">Gerar arquivo para publicar</button></div>
+ <a class="assina" href="../"><img src="../assets/img/logo/marca-escuro.svg" alt="" height="16"> © 2026 Renan Martins</a>
  <input id="arquivo" type="file" accept=".json" hidden>
 </aside>
 <button id="abrir">Filtros</button>
 <div id="acoes">
  <button id="perto">Mais próximo</button>
- <button id="marcar" aria-pressed="false">Novo pino</button>
- <button id="tema">Noite</button>
+ <button id="marcar">Adicionar local</button>
+ <button id="tresd" aria-pressed="true">3D</button>
 </div>
+<p id="bairro" aria-live="off"></p>
+<form id="cadastro" hidden autocomplete="off">
+ <h2 id="f-tit">Adicionar local</h2>
+ <p>Arraste o marcador rosa ou toque no mapa. <span id="f-pos"></span></p>
+ <div class="par"><button type="button" id="f-aqui">Usar onde estou</button><input id="f-coord" placeholder="Colar coordenadas" aria-label="Colar coordenadas" inputmode="text"></div>
+ <label>Nome<input id="f-nome" required maxlength="80" placeholder="Ex.: Banco24Horas do mercado"></label>
+ <label>Tipo<select id="f-cat"></select></label>
+ <label>Endereço (opcional)<input id="f-rua" maxlength="120"></label>
+ <div class="par"><label>Horário (opcional)<input id="f-h" maxlength="80"></label><label>Telefone (opcional)<input id="f-tel" type="tel" maxlength="40"></label></div>
+ <div class="par"><button type="button" id="f-cancelar">Cancelar</button><button class="ok">Salvar local</button></div>
+</form>
 <div id="aviso" role="status"></div>
 <script src="lib/maplibre-gl-csp.js"></script>
-<script src="mapa.js?v=3"></script>
+<script src="mapa.js?v=4"></script>
 </body>
 </html>
